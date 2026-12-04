@@ -942,11 +942,29 @@ How a part is drawn: a **square** or a **circle** is an ordinary rectangle with 
 | State, storage, profile sync, `Shaped` / `ShapedPressable` | Done |
 | Wired to `Shaped` | Sign-in, register, onboarding, chat list (`(tabs)/index.tsx`), day chips, forward picker, GIF picker, group call bar, initial avatars, **Me tab, Add tab (user cards, search, group-name pop-up), chat screen search, message bubbles and input, link cards, location bubble, message menu, contact profile, call control buttons, call tiles, return-to-call bubble, group-info and add-people sheets, toasts, offline banner** |
 | Left as they are | Tab bar (drawn by expo-router, not a part we can outline), the "Read by" sheet and video pop-up (drag/animated containers), `CallPlank` and the other `*.web.tsx` screens (browser only), the incoming-call screen and floating bubble (native Kotlin) |
-| The two Me tab sections | Done: `SilhouettesSection`, `EdgesSection`, `StepSlider` (13 slider tests in `tests/unit/stepSlider.test.ts`) |
+| The two Me tab sections | Done: `SilhouettesSection`, `EdgesSection`, `StepSlider` (9 slider tests in `tests/unit/stepSlider.test.ts`) |
 
 This table is updated as each part lands; the branch is not merged until it reads "Done" for every row.
 
-**Checked so far:** both type-checks and 48 unit tests (plus 13 slider tests added with the Me tab sections; the latest changes were only syntax-checked and the slider maths run in Node, because the session that wrote them had no `node_modules`) (settings read back from storage, every group and outline, polygons fill their box exactly for every size and side count, odd sides point up and even sides are flat on top, softened paths stay inside the box, style resolution for rectangles, circles and polygons). **Nothing here has run on a phone**, and the drawing package has not been bundled yet.
+**Checked so far:** both type-checks and 48 unit tests (plus 9 slider tests added with the Me tab sections; the latest changes were only syntax-checked and the slider maths run in Node, because the session that wrote them had no `node_modules`) (settings read back from storage, every group and outline, polygons fill their box exactly for every size and side count, odd sides point up and even sides are flat on top, softened paths stay inside the box, style resolution for rectangles, circles and polygons). **Nothing here has run on a phone**, and the drawing package has not been bundled yet.
+
+### 1.25 Screen sharing and "take control" (web only; JavaScript, nothing to set up)
+
+In a browser call (1-to-1 or group) there is a **Share your screen** button on the plank. The other people see the screen in place of the call picture. They can **Ask to control**; the sharer sees "X wants to control your SYPH screen" with Allow / Deny, and "Stop control" at any time.
+
+| Part | Where |
+|------|-------|
+| Message format, limits, picture geometry, control states | `src/utils/screenShare.ts` (25 tests) |
+| Who is sharing and who controls whom, no browser needed | `src/services/screenShareHub.ts` (28 tests) |
+| The browser end: a data channel beside the call and renegotiation to add or remove the screen | `src/services/rtcShareLink.ts` |
+| The picker, acting on the page, the hooks | `src/services/screenShare.web.ts` (the phone's `screenShare.ts` does nothing) |
+| Drawing: button, shared screen, sharer's bar, controller's pointer | `src/components/call/ScreenShareUI.web.tsx`, mounted by the web call screens and `_layout.web.tsx` |
+
+How it works: each call connection gets a negotiated data channel (id 1). Offers and answers for adding a screen travel over it (Firestore and its rules are untouched), and control messages travel over it too. One person controls at a time; a request not answered in 30 s is dropped.
+
+**What control is, and is not.** It acts inside the sharer's SYPH tab only: the controller's pointer is drawn there and their clicks and scrolling are carried out on the page. It is offered only when the sharer picked *this tab* in the browser's picker (Chrome and Edge can tell; elsewhere the screen is view-only). No keystrokes are sent, and a web page cannot control other windows or apps. The sharer's bar cannot be clicked remotely.
+
+**Checked:** 53 new unit tests; both call hooks' existing tests; and a real two-peer run in Chromium on the compiled share modules (channel opens, screen frames arrive, request/allow/click/scroll/release, both people sharing, stop clears). **Not yet run:** the React screens in a browser, a real picker, a group call with three people.
 
 ## 2. Data model (Firestore)
 
