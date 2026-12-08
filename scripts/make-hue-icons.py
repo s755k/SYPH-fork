@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
 make-hue-icons.py
-Paints the launcher icons the colour wheel chooses from: 12 for each of the 6 themes (72 in all, in assets/images/hue-icons/, named
-as `hueIconNames()` in src/utils/accentColor.ts says: hue000.png for Cyber, oceanhue000.png for Ocean, and so on).
+Paints the launcher icons the colour wheel chooses from: two sets of 12 (24 in all, in assets/images/hue-icons/, named as
+`hueIconNames()` in src/utils/accentColor.ts says: hue000.png ... for the dark set, monochromehue000.png ... for the light set).
 
-Each theme's 12 are the SYPH logo of that theme's own icon (assets/images/Cyber.png, Ocean.png, ...: one flat logo colour on one flat
-background) with the logo recoloured to the accent the colour wheel gives on that theme: a dark theme and a light theme make a hue
-into different colours (the app's own colours come from `accentColors` in src/utils/accentColor.ts), so an icon and the app match.
+A dark theme and a light theme make a hue into different colours (the app's own colours come from `accentColors` in
+src/utils/accentColor.ts), so there is one set for each: Cyber's, on black, for every dark theme (Cyber, Ocean, Forest, Sunset), and
+Monochrome's, on white, for every light one (Monochrome, Candy). Each set is the SYPH logo of that theme's own icon
+(assets/images/Cyber.png, Monochrome.png: one flat logo colour on one flat background) recoloured to the accent the wheel gives.
 Run it again only if a logo or the colour rules change:
 
     python3 scripts/make-hue-icons.py
@@ -29,17 +30,18 @@ OUT = IMAGES / "hue-icons"
 SIZE = 512
 
 
-def themes():
-    """{theme id: {"dark": bool, "accents": [{name, hue, accent}]}} for every theme, from the TypeScript the app uses."""
+def icon_sets():
+    """{set id: {"dark": bool, "accents": [{name, hue, accent}]}} for the dark and the light set, from the TypeScript the app uses."""
     script = (
-        "Promise.all([import('./src/utils/accentColor.ts'), import('./src/utils/appIcon.ts')]).then(([c, a]) => {"
+        "import('./src/utils/accentColor.ts').then((c) => {"
         "const out = {};"
-        "for (const [theme, dark] of Object.entries(a.THEME_IS_DARK)) out[theme] = { dark, accents: c.hueIconAccents(theme, dark) };"
+        "out[c.DARK_ICON_SET] = { dark: true, accents: c.hueIconAccents(true) };"
+        "out[c.LIGHT_ICON_SET] = { dark: false, accents: c.hueIconAccents(false) };"
         "console.log(JSON.stringify(out)); })"
     )
     done = subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True)
     if done.returncode != 0:
-        sys.exit(f"could not read the themes and accents from the TypeScript files:\n{done.stderr}")
+        sys.exit(f"could not read the icon sets and accents from the TypeScript files:\n{done.stderr}")
     return json.loads(done.stdout)
 
 
@@ -48,7 +50,7 @@ def hex_rgb(value):
     return np.array([int(value[i : i + 2], 16) for i in (0, 2, 4)], dtype=np.float64)
 
 
-def paint_theme(theme, info):
+def paint_set(theme, info):
     source = np.asarray(Image.open(IMAGES / f"{theme.capitalize()}.png").convert("RGB"), dtype=np.float64)
     h, w, _ = source.shape
     # The background is flat: the middle of the four corners. The logo colour is the flat colour furthest from it.
@@ -73,8 +75,15 @@ def paint_theme(theme, info):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for theme, info in themes().items():
-        paint_theme(theme, info)
+    made = set()
+    for theme, info in icon_sets().items():
+        paint_set(theme, info)
+        made.update(f"{entry['name']}.png" for entry in info["accents"])
+    # Pictures from an earlier set that no longer exists (there used to be one set for each of the 6 themes) are removed.
+    for old in sorted(OUT.glob("*.png")):
+        if old.name not in made:
+            old.unlink()
+            print(f"removed {old.name}")
 
 
 if __name__ == "__main__":

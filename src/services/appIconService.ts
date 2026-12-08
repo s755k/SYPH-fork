@@ -15,7 +15,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import type { ThemeOption } from '../hooks/themeContext';
 import { iconNameForHue } from '../utils/accentColor';
-import { iconForTheme, shouldChangeIcon } from '../utils/appIcon';
+import { THEME_IS_DARK, iconForTheme, shouldChangeIcon } from '../utils/appIcon';
 
 const STORAGE_KEY = 'syph.appIcon';
 
@@ -52,13 +52,13 @@ function currentIcon(module: IconModule, last: string | null): string | null {
 }
 
 /**
- * Sets the launcher icon: the one closest to the colour-wheel hue when there is one (from the set painted for that theme, on
- * its background and in the accent the app itself shows), otherwise the one that belongs to `theme`. Never throws.
+ * Sets the launcher icon: the one closest to the colour-wheel hue when there is one (from the dark set, Cyber's, for a dark theme and
+ * the light set, Monochrome's, for a light one, in the accent the app itself shows), otherwise the one that belongs to `theme`. Never throws.
  */
 export async function applyThemeIcon(theme: ThemeOption, accentHue: number | null = null): Promise<void> {
   if (Platform.OS === 'web') return;
   try {
-    const icon = accentHue === null ? iconForTheme(theme) : iconNameForHue(accentHue, theme);
+    const icon = accentHue === null ? iconForTheme(theme) : iconNameForHue(accentHue, THEME_IS_DARK[theme]);
     const module = loadModule();
     if (!module) return;
     const last = await AsyncStorage.getItem(STORAGE_KEY).catch(() => null);

@@ -21,7 +21,7 @@ export const ICON_FOR_THEME: Record<ThemeOption, string> = {
 
 /**
  * Whether a theme is dark. The colour wheel makes a hue into a different accent on a dark theme than on a light one (see
- * accentColor.ts), which scripts/make-hue-icons.py needs to paint each theme's 12 wheel icons. Typed as a Record so a new theme
+ * accentColor.ts), which decides whether the launcher icon of the wheel's hue comes from the dark set (Cyber's) or the light set (Monochrome's). Typed as a Record so a new theme
  * must say; the test checks it against the `isDark` of the theme itself.
  */
 export const THEME_IS_DARK: Record<ThemeOption, boolean> = {
